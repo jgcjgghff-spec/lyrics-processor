@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>伯娱知音歌词处理器</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#e63946',
+                        secondary: '#1d3557',
+                        light: '#f1faee',
+                        accent: '#457b9d',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'custom': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .transition-custom {
+                transition: all 0.3s ease;
+            }
+            .bg-gradient {
+                background: linear-gradient(135deg, theme('colors.primary'), theme('colors.accent'));
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- 头部区域 -->
+        <header class="mb-8 text-center">
+            <img src="https://p11-flow-imagex-download-sign.byteimg.com/tos-cn-i-a9rns2rl98/da95f420b4dd42f1b415fef0f50f17cb.png~tplv-a9rns2rl98-24:720:720.png?lk3s=8e244e95&rcl=2026030213552856C1FE970B84DCA20F72&rrcfp=8a172a1a&x-expires=1773035729&x-signature=6cbO9rouGcHyrWuiaQqWTQIxubE%3D" alt="伯娱知音" class="h-24 mx-auto mb-4">
+            <h1 class="text-3xl font-bold text-secondary mb-2">伯娱知音歌词处理器</h1>
+            <p class="text-gray-600">快速处理歌词格式，删除标记并添加作词作曲信息</p>
+        </header>
+
+        <!-- 主要内容区域 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- 左侧：输入区域 -->
+            <div class="bg-white rounded-lg shadow-custom p-6">
+                <h2 class="text-xl font-semibold mb-4 text-secondary border-b pb-2">歌词输入</h2>
+                
+                <!-- 单首歌词输入 -->
+                <div class="mb-6">
+                    <label for="lyrics-input" class="block text-sm font-medium text-gray-700 mb-2">单首歌词输入：</label>
+                    <textarea id="lyrics-input" rows="10" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请在此处粘贴需要处理的歌词..."></textarea>
+                </div>
+                
+                <!-- 批量文件上传 -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">批量文件上传：</label>
+                    <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
+                        <div class="space-y-1 text-center">
+                            <i class="fa fa-cloud-upload text-gray-400 text-3xl mb-3"></i>
+                            <div class="flex text-sm text-gray-600">
+                                <label for="file-upload" class="relative cursor-pointer bg-white rounded-md font-medium text-primary hover:text-accent">
+                                    <span>上传文件</span>
+                                    <input id="file-upload" name="file-upload" type="file" accept=".txt" multiple class="sr-only">
+                                </label>
+                                <p class="pl-1">或拖放文件到此处</p>
+                            </div>
+                            <p class="text-xs text-gray-500">支持多个TXT文件</p>
+                        </div>
+                    </div>
+                    <div id="file-list" class="mt-2 text-sm text-gray-600"></div>
+                </div>
+                
+                <!-- 处理按钮 -->
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <button id="process-btn" class="flex-1 bg-primary hover:bg-opacity-90 text-white font-medium py-2 px-4 rounded-md transition-custom flex items-center justify-center">
+                        <i class="fa fa-magic mr-2"></i> 处理歌词
+                    </button>
+                    <button id="clear-btn" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2 px-4 rounded-md transition-custom flex items-center justify-center">
+                        <i class="fa fa-refresh mr-2"></i> 清空
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 右侧：输出区域 -->
+            <div class="bg-white rounded-lg shadow-custom p-6">
+                <h2 class="text-xl font-semibold mb-4 text-secondary border-b pb-2">处理结果</h2>
+                
+                <!-- 输出区域 -->
+                <div class="mb-6">
+                    <label for="lyrics-output" class="block text-sm font-medium text-gray-700 mb-2">处理后的歌词：</label>
+                    <textarea id="lyrics-output" rows="10" class="w-full px-4 py-2 border border-gray-300 rounded-md bg-gray-50" readonly placeholder="处理后的歌词将显示在这里..."></textarea>
+                </div>
+                
+                <!-- 操作按钮 -->
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <button id="copy-btn" class="flex-1 bg-accent hover:bg-opacity-90 text-white font-medium py-2 px-4 rounded-md transition-custom flex items-center justify-center">
+                        <i class="fa fa-copy mr-2"></i> 复制结果
+                    </button>
+                    <button id="download-btn" class="flex-1 bg-secondary hover:bg-opacity-90 text-white font-medium py-2 px-4 rounded-md transition-custom flex items-center justify-center">
+                        <i class="fa fa-download mr-2"></i> 下载歌词
+                    </button>
+                </div>
+                
+                <!-- 批量处理结果 -->
+                <div id="batch-results" class="mt-6 hidden">
+                    <h3 class="text-lg font-medium text-gray-700 mb-3">批量处理结果</h3>
+                    <div id="batch-files-list" class="space-y-2 max-h-40 overflow-y-auto p-2 bg-gray-50 rounded-md"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 底部信息 -->
+        <footer class="mt-12 text-center text-gray-500 text-sm">
+            <p>© 2026 伯娱知音 版权所有</p>
+        </footer>
+    </div>
+    
+    <!-- 通知提示 -->
+    <div id="notification" class="fixed bottom-4 right-4 px-4 py-2 rounded-md shadow-lg transform translate-y-16 opacity-0 transition-all duration-300 z-50"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取DOM元素
+            const lyricsInput = document.getElementById('lyrics-input');
+            const lyricsOutput = document.getElementById('lyrics-output');
+            const processBtn = document.getElementById('process-btn');
+            const clearBtn = document.getElementById('clear-btn');
+            const copyBtn = document.getElementById('copy-btn');
+            const downloadBtn = document.getElementById('download-btn');
+            const fileUpload = document.getElementById('file-upload');
+            const fileList = document.getElementById('file-list');
+            const batchResults = document.getElementById('batch-results');
+            const batchFilesList = document.getElementById('batch-files-list');
+            const notification = document.getElementById('notification');
+            
+            // 存储上传的文件
+            let uploadedFiles = [];
+            
+            // 处理歌词函数
+            function processLyrics(text) {
+                // 删除标记
+                let processedText = text.replace(/\[(Intro|Verse|Chorus|Interlude|Bridge|Outro)\]/g, '');
+                
+                // 去除空行
+                processedText = processedText.replace(/^\s*\n/gm, '');
+                
+                // 在开头添加作词作曲信息
+                processedText = '作词：\n作曲：\n' + processedText.trim();
+                
+                return processedText;
+            }
+            
+            // 显示通知
+            function showNotification(message, type = 'success') {
+                notification.textContent = message;
+                notification.className = `fixed bottom-4 right-4 px-4 py-2 rounded-md shadow-lg transform transition-all duration-300 z-50 ${
+                    type === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'
+                }`;
+                
+                // 显示通知
+                setTimeout(() => {
+                    notification.classList.remove('translate-y-16', 'opacity-0');
+                }, 10);
+                
+                // 3秒后隐藏通知
+                setTimeout(() => {
+                    notification.classList.add('translate-y-16', 'opacity-0');
+                }, 3000);
+            }
+            
+            // 处理单首歌词
+            processBtn.addEventListener('click', function() {
+                const inputText = lyricsInput.value.trim();
+                
+                if (!inputText) {
+                    showNotification('请输入歌词内容', 'error');
+                    return;
+                }
+                
+                try {
+                    const processedText = processLyrics(inputText);
+                    lyricsOutput.value = processedText;
+                    showNotification('歌词处理成功！');
+                } catch (error) {
+                    showNotification('处理歌词时出错', 'error');
+                    console.error('处理歌词时出错:', error);
+                }
+            });
+            
+            // 清空输入和输出
+            clearBtn.addEventListener('click', function() {
+                lyricsInput.value = '';
+                lyricsOutput.value = '';
+                fileUpload.value = '';
+                fileList.innerHTML = '';
+                uploadedFiles = [];
+                batchResults.classList.add('hidden');
+                batchFilesList.innerHTML = '';
+            });
+            
+            // 复制结果
+            copyBtn.addEventListener('click', function() {
+                if (!lyricsOutput.value) {
+                    showNotification('没有可复制的内容', 'error');
+                    return;
+                }
+                
+                lyricsOutput.select();
+                document.execCommand('copy');
+                showNotification('已复制到剪贴板！');
+            });
+            
+            // 下载歌词
+            downloadBtn.addEventListener('click', function() {
+                if (!lyricsOutput.value) {
+                    showNotification('没有可下载的内容', 'error');
+                    return;
+                }
+                
+                const blob = new Blob([lyricsOutput.value], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'processed_lyrics.txt';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showNotification('歌词下载成功！');
+            });
+            
+            // 处理文件上传
+            fileUpload.addEventListener('change', function(e) {
+                const files = Array.from(e.target.files);
+                
+                if (files.length === 0) return;
+                
+                uploadedFiles = files;
+                updateFileList();
+            });
+            
+            // 更新文件列表显示
+            function updateFileList() {
+                if (uploadedFiles.length === 0) {
+                    fileList.innerHTML = '';
+                    return;
+                }
+                
+                fileList.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span>已选择 ${uploadedFiles.length} 个文件</span>
+                        <button id="process-files-btn" class="text-primary hover:text-accent text-sm font-medium">
+                            处理选中的文件
+                        </button>
+                    </div>
+                    <ul class="mt-2 space-y-1 text-sm">
+                        ${uploadedFiles.map(file => `<li>${file.name}</li>`).join('')}
+                    </ul>
+                `;
+                
+                // 添加处理文件按钮事件
+                document.getElementById('process-files-btn').addEventListener('click', processFiles);
+            }
+            
+            // 处理上传的文件
+            function processFiles() {
+                if (uploadedFiles.length === 0) {
+                    showNotification('请先上传文件', 'error');
+                    return;
+                }
+                
+                batchFilesList.innerHTML = '';
+                batchResults.classList.remove('hidden');
+                
+                uploadedFiles.forEach((file, index) => {
+                    const reader = new FileReader();
+                    
+                    reader.onload = function(e) {
+                        try {
+                            const processedText = processLyrics(e.target.result);
+                            const fileName = file.name.replace(/\.txt$/, '_processed.txt');
+                            
+                            // 创建下载链接
+                            const blob = new Blob([processedText], { type: 'text/plain;charset=utf-8' });
+                            const url = URL.createObjectURL(blob);
+                            
+                            // 添加到结果列表
+                            const fileItem = document.createElement('div');
+                            fileItem.className = 'flex items-center justify-between p-2 hover:bg-gray-100 rounded';
+                            fileItem.innerHTML = `
+                                <span>${file.name}</span>
+                                <a href="${url}" download="${fileName}" class="text-primary hover:text-accent">
+                                    <i class="fa fa-download"></i> 下载
+                                </a>
+                            `;
+                            
+                            batchFilesList.appendChild(fileItem);
+                            
+                            // 如果是最后一个文件，显示完成通知
+                            if (index === uploadedFiles.length - 1) {
+                                showNotification(`已成功处理 ${uploadedFiles.length} 个文件！`);
+                            }
+                        } catch (error) {
+                            console.error(`处理文件 ${file.name} 时出错:`, error);
+                            showNotification(`处理文件 ${file.name} 时出错`, 'error');
+                        }
+                    };
+                    
+                    reader.onerror = function() {
+                        console.error(`读取文件 ${file.name} 时出错`);
+                        showNotification(`读取文件 ${file.name} 时出错`, 'error');
+                    };
+                    
+                    reader.readAsText(file);
+                });
+            }
+            
+            // 拖放功能
+            const dropArea = document.querySelector('.border-dashed');
+            
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, preventDefaults, false);
+            });
+            
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropArea.addEventListener(eventName, highlight, false);
+            });
+            
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, unhighlight, false);
+            });
+            
+            function highlight() {
+                dropArea.classList.add('bg-gray-50', 'border-primary');
+            }
+            
+            function unhighlight() {
+                dropArea.classList.remove('bg-gray-50', 'border-primary');
+            }
+            
+            dropArea.addEventListener('drop', handleDrop, false);
+            
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = Array.from(dt.files).filter(file => file.name.endsWith('.txt'));
+                
+                if (files.length === 0) {
+                    showNotification('请上传TXT格式的文件', 'error');
+                    return;
+                }
+                
+                uploadedFiles = files;
+                updateFileList();
+                showNotification(`已选择 ${files.length} 个文件`);
+            }
+        });
+    </script>
+</body>
+</html>
